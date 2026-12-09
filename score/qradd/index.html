@@ -151,7 +151,25 @@ save.addEventListener("click",()=>{
   const url=URL.createObjectURL(blob), preview=document.getElementById("preview");
   if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
   preview.src=url;preview.dataset.url=url;preview.hidden=false;
-  const a=document.createElement("a");a.href=url;a.download="birdieya-scorecard.png";document.body.appendChild(a);a.click();a.remove();
+     //const a=document.createElement("a");a.href=url;a.download="birdieya-scorecard.png";document.body.appendChild(a);a.click();a.remove();
+     const now = new Date();
+     const pad = n => String(n).padStart(2, "0");
+
+     const yy = String(now.getFullYear()).slice(-2);
+     const MM = pad(now.getMonth() + 1);
+     const dd = pad(now.getDate());
+     const hh = pad(now.getHours());
+     const mm = pad(now.getMinutes());
+     const ss = pad(now.getSeconds());
+
+     const fileName = `birdieya_scorecard_${yy}${MM}${dd}_${hh}${mm}${ss}.png`;
+
+     const a = document.createElement("a");
+     a.href = url;
+     a.download = fileName;
+     document.body.appendChild(a);
+     a.click();
+     a.remove();
   status.textContent="다운로드가 시작되지 않으면 아래 이미지를 길게 눌러 저장하세요.";
  },"image/png");
 });
