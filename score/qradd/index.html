@@ -10,7 +10,7 @@
 </style>
 </head>
 <body><main>
-<canvas id="card" width="1080" height="1460" aria-label="골프 스코어카드"></canvas>
+<canvas id="card" width="1080" height="1340" aria-label="골프 스코어카드"></canvas>
 <button id="save" disabled>스코어카드 이미지 저장</button>
 <p id="status" role="status"></p>
 <img id="preview" hidden alt="저장용 스코어카드">
@@ -80,7 +80,7 @@ function table(c,index,y){
 }
 async function render(){
  const [logo,photo,birdie]=await Promise.all([image(CONFIG.clubLogo),image(CONFIG.clubPhoto),image(CONFIG.birdieLogo)]);
- rect(0,0,1080,1460,"#fff");
+ rect(0, 0, canvas.width, canvas.height, "#fff");
  if(logo)fit(logo,48,40,240,100);else{text(CONFIG.clubName,48,88,30,blue,"left",true,240);}
  text(data.name||"이름 없음",320,72,42,dark,"left",true,420);
  text(`TEE TIME  ${data.time||"—"}`,322,122,25,"#64778a","left",false,420);
@@ -93,13 +93,15 @@ async function render(){
  }
  table(courses[0],0,594);table(courses[1],1,900);
  rect(48,1210,984,2,"#d7e0e8");
- text("MY SCORECARD",48,1260,26,blue,"left",true);
- text(demo?"미리보기 · 예시 데이터":"나의 라운드 기록",48,1302,25,"#64778a");
- if(birdie)fit(birdie,770,1230,262,135);else text("버디야",1032,1290,44,blue,"right",true);
- text("GOLF SCORECARD",48,1400,20,"#8393a3");
- if(demo)text("SAMPLE",1032,1400,20,"#8393a3","right",true);
- save.disabled=!valid;
- status.textContent=!valid?"스코어 데이터가 없거나 올바르지 않습니다. QR코드를 다시 확인하세요.":demo?"예시 데이터로 표시 중입니다.":allPar===null?"PAR 정보가 설정되지 않아 일부 항목은 — 로 표시됩니다.":"이미지를 저장해 라운드 기록을 간직하세요.";
+ //text("MY SCORECARD",48,1260,26,blue,"left",true);
+ //text(demo?"미리보기 · 예시 데이터":"나의 라운드 기록",48,1302,25,"#64778a");
+ if(birdie)fit(birdie,770,1230,262,70);else text("버디야",1032,1290,44,blue,"right",true);
+ //text("GOLF SCORECARD",48,1400,20,"#8393a3");
+ //if(demo)text("SAMPLE",1032,1400,20,"#8393a3","right",true);
+ save.disabled = !valid;
+ status.textContent = !valid
+     ? "스코어 데이터가 없거나 올바르지 않습니다. QR코드를 다시 확인하세요."
+     : "";
 }
 save.addEventListener("click",()=>{
  canvas.toBlob(blob=>{
