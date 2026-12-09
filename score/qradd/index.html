@@ -61,7 +61,26 @@ function text(t,x,y,size=30,color=dark,align="left",bold=false,maxWidth=undefine
  ctx.font=`${bold?700:400} ${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";
  if(maxWidth)ctx.fillText(String(t),x,y,maxWidth);else ctx.fillText(String(t),x,y);
 }
-function image(path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=path;});}
+    //function image(path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=path;});}
+    function image(path) {
+        return new Promise(resolve => {
+            const im = new Image();
+
+            im.crossOrigin = "anonymous";
+
+            im.onload = () => {
+                console.log("이미지 로딩 성공:", im.src);
+                resolve(im);
+            };
+
+            im.onerror = () => {
+                console.error("이미지 로딩 실패:", im.src);
+                resolve(null);
+            };
+
+            im.src = path;
+        });
+    }
 function fit(im,x,y,w,h,cover=false){
  const scale=cover?Math.max(w/im.width,h/im.height):Math.min(w/im.width,h/im.height);
  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-im.width*scale)/2,y+(h-im.height*scale)/2,im.width*scale,im.height*scale);ctx.restore();
