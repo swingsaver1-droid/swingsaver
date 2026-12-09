@@ -25,7 +25,20 @@ const CONFIG = {
   clubPhoto: "./club-photo.jpg",
   birdieLogo: "./birdieya-logo.png",
   // 예: "1": {name:"VALLEY", par:[4,4,3,5,4,4,3,5,4]}
-  courses: {},
+  courses: {
+      "1": {
+          name: "스카이",
+          par: [4, 5, 4, 3, 5, 4, 3, 4, 4]
+      },
+      "2": {
+          name: "베이",
+          par: [4, 4, 5, 4, 3, 4, 4, 3, 5]
+      },
+      "3": {
+          name: "가든",
+          par: [4, 5, 4, 3, 4, 5, 4, 3, 4]
+      }
+  },
   // strokes: 실제 타수(4,5,3 등), relative: PAR 대비 타수(0,1,-1 등)
   scoreMode: "strokes"
 };
@@ -82,8 +95,18 @@ async function render(){
  const [logo,photo,birdie]=await Promise.all([image(CONFIG.clubLogo),image(CONFIG.clubPhoto),image(CONFIG.birdieLogo)]);
  rect(0, 0, canvas.width, canvas.height, "#fff");
  if(logo)fit(logo,48,40,240,100);else{text(CONFIG.clubName,48,88,30,blue,"left",true,240);}
- text(data.name||"이름 없음",320,72,42,dark,"left",true,420);
- text(`TEE TIME  ${data.time||"—"}`,322,122,25,"#64778a","left",false,420);
+const playerName = data.name || "이름 없음";
+text(playerName, 320, 72, 42, dark, "left", true, 360);// 이름 표시
+const nameWidth = Math.min(ctx.measureText(playerName).width, 360);// 이름의 실제 표시 너비 측정
+text("님", 320 + nameWidth + 12, 77, 26, dark, "left", false);
+ const now = new Date();
+ const year = now.getFullYear();
+ const month = String(now.getMonth() + 1).padStart(2, "0");
+ const day = String(now.getDate()).padStart(2, "0");
+
+ const dateStr = `${year}.${month}.${day}`;
+
+ text(`${dateStr}  ${data.time || "—"}`, 322, 122, 25, "#64778a", "left", false, 420);
  text(total===null?"—":total,1030,73,72,blue,"right",true);
  text(delta===null?"TOTAL SCORE":`TOTAL  (${signed(delta)})`,1030,132,25,blue,"right",true);
  rect(48,170,984,390,pale);
