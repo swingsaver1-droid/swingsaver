@@ -1,178 +1,314 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>버디야 스코어카드</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#edf1f5;color:#18304a;font-family:system-ui,sans-serif}main{max-width:650px;margin:auto;padding:18px}canvas{display:block;width:100%;height:auto;background:white;box-shadow:0 4px 24px #17304a20;border-radius:8px}button{width:100%;padding:16px;border:0;border-radius:9px;background:#17477d;color:white;font-size:17px;font-weight:bold;margin-top:14px;cursor:pointer}button:disabled{opacity:.5}#status{font-size:13px;line-height:1.6;text-align:center}#preview{width:100%;margin-top:12px}details{font-size:13px;margin-top:15px}a{color:#17477d}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>버디야 스코어카드</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #edf1f5;
+            color: #18304a;
+            font-family: system-ui,sans-serif
+        }
+
+        main {
+            max-width: 650px;
+            margin: auto;
+            padding: 18px
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: white;
+            box-shadow: 0 4px 24px #17304a20;
+            border-radius: 8px
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: 0;
+            border-radius: 9px;
+            background: #17477d;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            margin-top: 14px;
+            cursor: pointer
+        }
+
+            button:disabled {
+                opacity: .5
+            }
+
+        #status {
+            font-size: 13px;
+            line-height: 1.6;
+            text-align: center
+        }
+
+        #preview {
+            width: 100%;
+            margin-top: 12px
+        }
+
+        details {
+            font-size: 13px;
+            margin-top: 15px
+        }
+
+        a {
+            color: #17477d
+        }
+    </style>
 </head>
-<body><main>
-<canvas id="card" width="1080" height="1340" aria-label="골프 스코어카드"></canvas>
-<button id="save" disabled>스코어카드 이미지 저장</button>
-<p id="status" role="status"></p>
-<img id="preview" hidden alt="저장용 스코어카드">
-<details><summary>이미지 저장이 안 되나요?</summary>저장 버튼을 누른 후 나타나는 이미지를 길게 눌러 사진에 저장하세요.</details>
-</main>
-<script>
-"use strict";
-// 실제 골프장 정보로 수정하세요. PAR 미설정 시 임의의 PAR를 표시하지 않습니다.
-const CONFIG = {
-  clubName: "골프장 이름",
-  clubLogo: "./club-logo.png",
-  clubPhoto: "./club-photo.jpg",
-  birdieLogo: "./birdieya-logo.png",
-  // 예: "1": {name:"VALLEY", par:[4,4,3,5,4,4,3,5,4]}
-  courses: {
-      "1": {
-          name: "스카이",
-          par: [4, 5, 4, 3, 5, 4, 3, 4, 4]
-      },
-      "2": {
-          name: "베이",
-          par: [4, 4, 5, 4, 3, 4, 4, 3, 5]
-      },
-      "3": {
-          name: "가든",
-          par: [4, 5, 4, 3, 4, 5, 4, 3, 4]
-      }
-  },
-  // strokes: 실제 타수(4,5,3 등), relative: PAR 대비 타수(0,1,-1 등)
-  scoreMode: "strokes"
-};
-const q = new URLSearchParams(location.search);
-const demo = q.size === 0;
-const raw = demo ? "5:4:3:6:4:5:3:5:4:4:5:3:5:4:4:3:6:4" : q.get("score");
-const data = {
-  zoneId:q.get("zone_id"), clubId:q.get("countryclub_id"),
-  name:demo?"홍길동":(q.get("username")||"").trim(),
-  time:demo?"13:00":q.get("utime"),
-  start:demo?"1":q.get("startcourse"), end:demo?"2":q.get("endcourse"),
-  scores:raw===null?[]:raw.split(":").map(s=>/^-?\d+$/.test(s.trim())?Number(s):NaN)
-};
-const valid = data.scores.length===18 && data.scores.every(n=>Number.isSafeInteger(n)&& (CONFIG.scoreMode==="relative"?n>=-5&&n<=99:n>=1&&n<=99));
-const canvas=document.getElementById("card"), ctx=canvas.getContext("2d");
-const status=document.getElementById("status"), save=document.getElementById("save");
-const blue="#17477d", dark="#172f49", pale="#eaf1f7";
-function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
-function text(t,x,y,size=30,color=dark,align="left",bold=false,maxWidth=undefined){
- ctx.font=`${bold?700:400} ${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";
- if(maxWidth)ctx.fillText(String(t),x,y,maxWidth);else ctx.fillText(String(t),x,y);
-}
-    //function image(path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=path;});}
-    function image(path) {
-        return new Promise(resolve => {
-            const im = new Image();
+<body>
+    <main>
+        <canvas id="card" width="1080" height="1340" aria-label="골프 스코어카드"></canvas>
+        <button id="save" disabled>스코어카드 이미지 저장</button>
+        <p id="status" role="status"></p>
+        <img id="preview" hidden alt="저장용 스코어카드">
+        <details><summary>이미지 저장이 안 되나요?</summary>저장 버튼을 누른 후 나타나는 이미지를 길게 눌러 사진에 저장하세요.</details>
+    </main>
+    <script>
+        "use strict";
+        // 실제 골프장 정보로 수정하세요. PAR 미설정 시 임의의 PAR를 표시하지 않습니다.
+        const CONFIG = {
+            clubName: "골프장 이름",
+            clubLogo: "./club-logo.png",
+            clubPhoto: "./club-photo.jpg",
+            birdieLogo: "./birdieya-logo.png",
+            // 예: "1": {name:"VALLEY", par:[4,4,3,5,4,4,3,5,4]}
+            courses: {
+                "1": {
+                    name: "스카이",
+                    par: [4, 5, 4, 3, 5, 4, 3, 4, 4]
+                },
+                "2": {
+                    name: "베이",
+                    par: [4, 4, 5, 4, 3, 4, 4, 3, 5]
+                },
+                "3": {
+                    name: "가든",
+                    par: [4, 5, 4, 3, 4, 5, 4, 3, 4]
+                }
+            },
+            // strokes: 실제 타수(4,5,3 등), relative: PAR 대비 타수(0,1,-1 등)
+            scoreMode: "strokes"
+        };
+        const q = new URLSearchParams(location.search);
+        const demo = q.size === 0;
+        const raw = demo ? "5:4:3:6:4:5:3:5:4:4:5:3:5:4:4:3:6:4" : q.get("score");
+        const data = {
+            zoneId: q.get("zone_id"), clubId: q.get("countryclub_id"),
+            name: demo ? "홍길동" : (q.get("username") || "").trim(),
+            time: demo ? "13:00" : q.get("utime"),
+            start: demo ? "1" : q.get("startcourse"), end: demo ? "2" : q.get("endcourse"),
+            scores: raw === null ? [] : raw.split(":").map(s => /^-?\d+$/.test(s.trim()) ? Number(s) : NaN)
+        };
+        //const valid = data.scores.length === 18 && data.scores.every(n => Number.isSafeInteger(n) && (CONFIG.scoreMode === "relative" ? n >= -5 && n <= 99 : n >= 1 && n <= 99));
+        const valid = data.scores.length === 18 &&
+            data.scores.every(n =>
+                Number.isSafeInteger(n) && n >= 0 && n <= 99
+            ) &&
+            data.scores.some(n => n > 0);
 
-            im.crossOrigin = "anonymous";
+        const canvas = document.getElementById("card"), ctx = canvas.getContext("2d");
+        const status = document.getElementById("status"), save = document.getElementById("save");
+        const blue = "#17477d", dark = "#172f49", pale = "#eaf1f7";
+        function rect(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h) }
+        function text(t, x, y, size = 30, color = dark, align = "left", bold = false, maxWidth = undefined) {
+            ctx.font = `${bold ? 700 : 400} ${size}px system-ui, sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle";
+            if (maxWidth) ctx.fillText(String(t), x, y, maxWidth); else ctx.fillText(String(t), x, y);
+        }
+        //function image(path){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=path;});}
+        function image(path) {
+            return new Promise(resolve => {
+                const im = new Image();
 
-            im.onload = () => {
-                console.log("이미지 로딩 성공:", im.src);
-                resolve(im);
-            };
+                im.crossOrigin = "anonymous";
 
-            im.onerror = () => {
-                console.error("이미지 로딩 실패:", im.src);
-                resolve(null);
-            };
+                im.onload = () => {
+                    console.log("이미지 로딩 성공:", im.src);
+                    resolve(im);
+                };
 
-            im.src = path;
+                im.onerror = () => {
+                    console.error("이미지 로딩 실패:", im.src);
+                    resolve(null);
+                };
+
+                im.src = path;
+            });
+        }
+        function fit(im, x, y, w, h, cover = false) {
+            const scale = cover ? Math.max(w / im.width, h / im.height) : Math.min(w / im.width, h / im.height);
+            ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(im, x + (w - im.width * scale) / 2, y + (h - im.height * scale) / 2, im.width * scale, im.height * scale); ctx.restore();
+        }
+        function course(id) { const c = CONFIG.courses[id]; return { name: c?.name || `COURSE ${id || "—"}`, par: Array.isArray(c?.par) && c.par.length === 9 && c.par.every(n => Number.isInteger(n) && n > 0) ? c.par : null }; }
+        const courses = [course(data.start), course(data.end)];
+        const sum = a => a.reduce((a, b) => a + b, 0);
+        const signed = n => n === 0 ? "E" : n > 0 ? `+${n}` : String(n);
+
+        //const allPar = courses.every(c => c.par) ? sum(courses[0].par) + sum(courses[1].par) : null;
+        //const rawTotal = valid ? sum(data.scores) : null;
+        //const total = valid ? (CONFIG.scoreMode === "relative" ? (allPar === null ? null : rawTotal + allPar) : rawTotal) : null;
+        //const delta = valid ? (CONFIG.scoreMode === "relative" ? rawTotal : allPar === null ? null : total - allPar) : null;
+
+        // 18홀 PAR 정보
+        const pars = courses.every(c => c.par)
+            ? [...courses[0].par, ...courses[1].par]
+            : null;
+
+        // 플레이한 홀 개수
+        const playedHoles = data.scores.filter(n => n > 0).length;
+
+        // 전체 타수
+        const total = valid ? sum(data.scores) : null;
+
+        // 플레이한 홀의 PAR 합계
+        const playedPar = valid && pars
+            ? data.scores.reduce((acc, n, i) => {
+                return acc + (n > 0 ? pars[i] : 0);
+            }, 0)
+            : null;
+
+        // 플레이한 홀 기준 PAR 대비 타수
+        const delta = valid && playedPar !== null
+            ? total - playedPar
+            : null;
+
+        function table(c, index, y) {
+            const x = 48, w = 984, label = 132, last = 132, cw = (w - label - last) / 9;
+            rect(x, y, w, 58, blue); text(index === 0 ? "전반 9홀" : "후반 9홀", x + 20, y + 29, 26, "white", "left", true); text(c.name, x + w - 20, y + 29, 26, "white", "right", true, 500);
+            const rows = [["HOLE", Array.from({ length: 9 }, (_, i) => i + 1), "TOTAL"], ["PAR", c.par || Array(9).fill("—"), c.par ? sum(c.par) : "—"]];
+
+            //const scores = valid ? data.scores.slice(index * 9, index * 9 + 9) : Array(9).fill("—");
+            //const strokes = valid && CONFIG.scoreMode === "relative" ? (c.par ? scores.map((n, i) => n + c.par[i]) : Array(9).fill("—")) : scores;
+            //const rel = valid ? (CONFIG.scoreMode === "relative" ? scores : c.par ? scores.map((n, i) => n - c.par[i]) : null) : null;
+            //rows.push(["SCORE", strokes, strokes.every(Number.isFinite) ? sum(strokes) : "—"]);
+            //rows.push(["± PAR", rel ? rel.map(signed) : Array(9).fill("—"), rel ? signed(sum(rel)) : "—"]);
+
+            const scores = valid
+                ? data.scores.slice(index * 9, index * 9 + 9)
+                : Array(9).fill(0);
+
+            // 미완료 홀은 — 표시
+            const strokes = scores.map(n => n > 0 ? n : "—");
+
+            // 플레이한 홀만 PAR 대비 타수 계산
+            const rel = c.par
+                ? scores.map((n, i) => n > 0 ? n - c.par[i] : null)
+                : null;
+
+            // 코스별 합계
+            const hasScore = scores.some(n => n > 0);
+            const subtotal = hasScore ? sum(scores) : "—";
+
+            const relTotal = hasScore && rel
+                ? signed(sum(rel.filter(n => n !== null)))
+                : "—";
+
+            rows.push(["SCORE", strokes, subtotal]);
+
+            rows.push([
+                "± PAR",
+                rel
+                    ? rel.map(n => n === null ? "—" : signed(n))
+                    : Array(9).fill("—"),
+                relTotal
+            ]);
+
+            rows.forEach(([labelText, values, subtotal], r) => {
+                const yy = y + 58 + r * 55; rect(x, yy, w, 55, r === 0 ? "#d9e6f2" : r === 2 ? "#f0f5fa" : "#ffffff");
+                text(labelText, x + label / 2, yy + 27, 23, blue, "center", true);
+                values.forEach((v, i) => text(v, x + label + cw * (i + .5), yy + 27, 28, r === 3 && rel ? (rel[i] < 0 ? "#b43d39" : rel[i] > 0 ? "#a66a22" : blue) : dark, "center", r === 2));
+                text(subtotal, x + w - last / 2, yy + 27, 28, blue, "center", true);
+                rect(x, yy + 54, w, 1, "#d7e0e8");
+            });
+        }
+        async function render() {
+            const [logo, photo, birdie] = await Promise.all([image(CONFIG.clubLogo), image(CONFIG.clubPhoto), image(CONFIG.birdieLogo)]);
+            rect(0, 0, canvas.width, canvas.height, "#fff");
+            if (logo) fit(logo, 48, 40, 240, 100); else { text(CONFIG.clubName, 48, 88, 30, blue, "left", true, 240); }
+            const playerName = data.name || "이름 없음";
+            text(playerName, 320, 72, 42, dark, "left", true, 360);// 이름 표시
+            const nameWidth = Math.min(ctx.measureText(playerName).width, 360);// 이름의 실제 표시 너비 측정
+            text("님", 320 + nameWidth + 12, 77, 26, dark, "left", false);
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, "0");
+            const day = String(now.getDate()).padStart(2, "0");
+
+            const dateStr = `${year}.${month}.${day}`;
+
+            text(`${dateStr}  ${data.time || "—"}`, 322, 122, 25, "#64778a", "left", false, 420);
+            text(total === null ? "—" : total, 1030, 73, 72, blue, "right", true);
+            //text(delta === null ? "TOTAL SCORE" : `TOTAL  (${signed(delta)})`, 1030, 132, 25, blue, "right", true);
+            text(
+                delta === null
+                    ? "TOTAL SCORE"
+                    : playedHoles < 18
+                        ? `${playedHoles}H TOTAL (${signed(delta)})`
+                        : `TOTAL (${signed(delta)})`,
+                1030, 132, 25, blue, "right", true
+            );
+
+            rect(48, 170, 984, 390, pale);
+            if (photo) fit(photo, 48, 170, 984, 390, true); else {
+                text("GOLF COURSE", 540, 342, 42, "#71899e", "center", true);
+                text("골프장 사진 영역", 540, 399, 26, "#71899e", "center");
+            }
+            table(courses[0], 0, 594); table(courses[1], 1, 900);
+            rect(48, 1210, 984, 2, "#d7e0e8");
+            //text("MY SCORECARD",48,1260,26,blue,"left",true);
+            //text(demo?"미리보기 · 예시 데이터":"나의 라운드 기록",48,1302,25,"#64778a");
+            if (birdie) fit(birdie, 770, 1230, 262, 70); else text("버디야", 1032, 1290, 44, blue, "right", true);
+            //text("GOLF SCORECARD",48,1400,20,"#8393a3");
+            //if(demo)text("SAMPLE",1032,1400,20,"#8393a3","right",true);
+            save.disabled = !valid;
+            status.textContent = !valid
+                ? "스코어 데이터가 없거나 올바르지 않습니다. QR코드를 다시 확인하세요."
+                : "";
+        }
+        save.addEventListener("click", () => {
+            canvas.toBlob(blob => {
+                if (!blob) { status.textContent = "이미지를 생성하지 못했습니다."; return; }
+                const url = URL.createObjectURL(blob), preview = document.getElementById("preview");
+                if (preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+                preview.src = url; preview.dataset.url = url; preview.hidden = false;
+                //const a=document.createElement("a");a.href=url;a.download="birdieya-scorecard.png";document.body.appendChild(a);a.click();a.remove();
+                const now = new Date();
+                const pad = n => String(n).padStart(2, "0");
+
+                const yy = String(now.getFullYear()).slice(-2);
+                const MM = pad(now.getMonth() + 1);
+                const dd = pad(now.getDate());
+                const hh = pad(now.getHours());
+                const mm = pad(now.getMinutes());
+                const ss = pad(now.getSeconds());
+
+                const fileName = `birdieya_scorecard_${yy}${MM}${dd}_${hh}${mm}${ss}.png`;
+
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                status.textContent = "다운로드가 시작되지 않으면 아래 이미지를 길게 눌러 저장하세요.";
+            }, "image/png");
         });
-    }
-function fit(im,x,y,w,h,cover=false){
- const scale=cover?Math.max(w/im.width,h/im.height):Math.min(w/im.width,h/im.height);
- ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-im.width*scale)/2,y+(h-im.height*scale)/2,im.width*scale,im.height*scale);ctx.restore();
-}
-function course(id){const c=CONFIG.courses[id];return {name:c?.name||`COURSE ${id||"—"}`,par:Array.isArray(c?.par)&&c.par.length===9&&c.par.every(n=>Number.isInteger(n)&&n>0)?c.par:null};}
-const courses=[course(data.start),course(data.end)];
-const sum=a=>a.reduce((a,b)=>a+b,0);
-const signed=n=>n===0?"E":n>0?`+${n}`:String(n);
-const allPar=courses.every(c=>c.par)?sum(courses[0].par)+sum(courses[1].par):null;
-const rawTotal=valid?sum(data.scores):null;
-const total=valid?(CONFIG.scoreMode==="relative"?(allPar===null?null:rawTotal+allPar):rawTotal):null;
-const delta=valid?(CONFIG.scoreMode==="relative"?rawTotal:allPar===null?null:total-allPar):null;
-function table(c,index,y){
- const x=48,w=984,label=132,last=132,cw=(w-label-last)/9;
- rect(x,y,w,58,blue);text(index===0?"전반 9홀":"후반 9홀",x+20,y+29,26,"white","left",true);text(c.name,x+w-20,y+29,26,"white","right",true,500);
- const rows=[["HOLE",Array.from({length:9},(_,i)=>i+1),"TOTAL"],["PAR",c.par||Array(9).fill("—"),c.par?sum(c.par):"—"]];
- const scores=valid?data.scores.slice(index*9,index*9+9):Array(9).fill("—");
- const strokes=valid&&CONFIG.scoreMode==="relative"?(c.par?scores.map((n,i)=>n+c.par[i]):Array(9).fill("—")):scores;
- const rel=valid?(CONFIG.scoreMode==="relative"?scores:c.par?scores.map((n,i)=>n-c.par[i]):null):null;
- rows.push(["SCORE",strokes,strokes.every(Number.isFinite)?sum(strokes):"—"]);
- rows.push(["± PAR",rel?rel.map(signed):Array(9).fill("—"),rel?signed(sum(rel)):"—"]);
- rows.forEach(([labelText,values,subtotal],r)=>{
-  const yy=y+58+r*55;rect(x,yy,w,55,r===0?"#d9e6f2":r===2?"#f0f5fa":"#ffffff");
-  text(labelText,x+label/2,yy+27,23,blue,"center",true);
-  values.forEach((v,i)=>text(v,x+label+cw*(i+.5),yy+27,28,r===3&&rel?(rel[i]<0?"#b43d39":rel[i]>0?"#a66a22":blue):dark,"center",r===2));
-  text(subtotal,x+w-last/2,yy+27,28,blue,"center",true);
-  rect(x,yy+54,w,1,"#d7e0e8");
- });
-}
-async function render(){
- const [logo,photo,birdie]=await Promise.all([image(CONFIG.clubLogo),image(CONFIG.clubPhoto),image(CONFIG.birdieLogo)]);
- rect(0, 0, canvas.width, canvas.height, "#fff");
- if(logo)fit(logo,48,40,240,100);else{text(CONFIG.clubName,48,88,30,blue,"left",true,240);}
-const playerName = data.name || "이름 없음";
-text(playerName, 320, 72, 42, dark, "left", true, 360);// 이름 표시
-const nameWidth = Math.min(ctx.measureText(playerName).width, 360);// 이름의 실제 표시 너비 측정
-text("님", 320 + nameWidth + 12, 77, 26, dark, "left", false);
- const now = new Date();
- const year = now.getFullYear();
- const month = String(now.getMonth() + 1).padStart(2, "0");
- const day = String(now.getDate()).padStart(2, "0");
-
- const dateStr = `${year}.${month}.${day}`;
-
- text(`${dateStr}  ${data.time || "—"}`, 322, 122, 25, "#64778a", "left", false, 420);
- text(total===null?"—":total,1030,73,72,blue,"right",true);
- text(delta===null?"TOTAL SCORE":`TOTAL  (${signed(delta)})`,1030,132,25,blue,"right",true);
- rect(48,170,984,390,pale);
- if(photo)fit(photo,48,170,984,390,true);else{
-  text("GOLF COURSE",540,342,42,"#71899e","center",true);
-  text("골프장 사진 영역",540,399,26,"#71899e","center");
- }
- table(courses[0],0,594);table(courses[1],1,900);
- rect(48,1210,984,2,"#d7e0e8");
- //text("MY SCORECARD",48,1260,26,blue,"left",true);
- //text(demo?"미리보기 · 예시 데이터":"나의 라운드 기록",48,1302,25,"#64778a");
- if(birdie)fit(birdie,770,1230,262,70);else text("버디야",1032,1290,44,blue,"right",true);
- //text("GOLF SCORECARD",48,1400,20,"#8393a3");
- //if(demo)text("SAMPLE",1032,1400,20,"#8393a3","right",true);
- save.disabled = !valid;
- status.textContent = !valid
-     ? "스코어 데이터가 없거나 올바르지 않습니다. QR코드를 다시 확인하세요."
-     : "";
-}
-save.addEventListener("click",()=>{
- canvas.toBlob(blob=>{
-  if(!blob){status.textContent="이미지를 생성하지 못했습니다.";return;}
-  const url=URL.createObjectURL(blob), preview=document.getElementById("preview");
-  if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
-  preview.src=url;preview.dataset.url=url;preview.hidden=false;
-     //const a=document.createElement("a");a.href=url;a.download="birdieya-scorecard.png";document.body.appendChild(a);a.click();a.remove();
-     const now = new Date();
-     const pad = n => String(n).padStart(2, "0");
-
-     const yy = String(now.getFullYear()).slice(-2);
-     const MM = pad(now.getMonth() + 1);
-     const dd = pad(now.getDate());
-     const hh = pad(now.getHours());
-     const mm = pad(now.getMinutes());
-     const ss = pad(now.getSeconds());
-
-     const fileName = `birdieya_scorecard_${yy}${MM}${dd}_${hh}${mm}${ss}.png`;
-
-     const a = document.createElement("a");
-     a.href = url;
-     a.download = fileName;
-     document.body.appendChild(a);
-     a.click();
-     a.remove();
-  status.textContent="다운로드가 시작되지 않으면 아래 이미지를 길게 눌러 저장하세요.";
- },"image/png");
-});
-if(!demo){try{history.replaceState(null,"",location.pathname);}catch(e){}}
-render().catch(()=>{status.textContent="스코어카드를 표시하지 못했습니다.";});
-</script></body></html>
+        if (!demo) { try { history.replaceState(null, "", location.pathname); } catch (e) { } }
+        render().catch(() => { status.textContent = "스코어카드를 표시하지 못했습니다."; });
+    </script>
+</body>
+</html>
